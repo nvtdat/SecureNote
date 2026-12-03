@@ -1,0 +1,55 @@
+# ===== Bí mật và cấu hình =====
+.env
+.env.*
+*.pem
+*.key
+config.local.*
+secrets/
+
+# ===== Dữ liệu chạy thật (không commit) =====
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+data/
+storage/
+uploads/
+ciphertext/
+
+# ===== Session/token phía client =====
+.securenote/
+session.json
+token.txt
+
+# ===== Go build =====
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+bin/
+dist/
+/server/server
+/client/client
+coverage.*
+*.prof
+
+# ===== IDE / hệ điều hành =====
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# ===== File tạm của báo cáo =====
+*.aux
+*.log
+*.synctex.gz
+~$*
+
+# ===== Giữ lại thư mục rỗng =====
+!.gitkeep
