@@ -1,0 +1,44 @@
+package main
+
+import (
+	"database/sql"
+	"encoding/json"
+	"log"
+	"net/http"
+)
+
+type Server struct {
+	cfg *Config
+	db  *sql.DB
+}
+
+func main() {
+	cfg := loadConfig()
+	db, err := OpenDB(cfg.DBPath)
+	if err != nil {
+		log.Fatal("Failed to open database:", err)
+	}
+	defer db.Close()
+
+	server := &Server{
+		cfg: cfg,
+		db:  db,
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /ping", server.handlePing)
+	log.Println("Server is running on", server.cfg.Addr)
+	log.Fatal(http.ListenAndServe(server.cfg.Addr, mux))
+}
+
+func (s *Server) handlePing(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+func writeJSON(w http.ResponseWriter, status int, data interface{}) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	json.NewEncoder(w).Encode(data)
+}
+
+func writeError(w http.ResponseWriter, status int, message string) {
+	writeJSON(w, status, map[string]string{"error": message})
+}
