@@ -10,11 +10,11 @@ const schema = `
 CREATE TABLE IF NOT EXISTS users (
 	id TEXT PRIMARY KEY,
 	username TEXT NOT NULL UNIQUE,
-	pasword_hash BLOB NOT NULL,
+	password_hash BLOB NOT NULL,
 	salt BLOB NOT NULL,
 	kdf_salt BLOB NOT NULL,
 	pubkey BLOB,
-	create_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+	created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS notes (

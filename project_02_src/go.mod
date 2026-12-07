@@ -2,7 +2,11 @@ module securenote
 
 go 1.27.4
 
-require modernc.org/sqlite v1.64.0
+require (
+	github.com/golang-jwt/jwt/v5 v5.4.0
+	golang.org/x/crypto v0.60.0
+	modernc.org/sqlite v1.64.0
+)
 
 require (
 	github.com/dustin/go-humanize v1.1.0 // indirect

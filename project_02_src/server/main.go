@@ -24,15 +24,24 @@ func main() {
 		cfg: cfg,
 		db:  db,
 	}
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /ping", server.handlePing)
 	log.Println("Server is running on", server.cfg.Addr)
-	log.Fatal(http.ListenAndServe(server.cfg.Addr, mux))
+	log.Fatal(http.ListenAndServe(server.cfg.Addr, server.routes()))
 }
 
 func (s *Server) handlePing(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
+
+// Hàm xử lý Request
+func (s *Server) routes() *http.ServeMux {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /ping", s.handlePing)
+	mux.HandleFunc("POST /register", s.handleRegister)
+	mux.HandleFunc("POST /login", s.handleLogin)
+	mux.HandleFunc("GET /me", s.requireAuth(s.handleMe))
+	return mux
+}
+
 func writeJSON(w http.ResponseWriter, status int, data interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
