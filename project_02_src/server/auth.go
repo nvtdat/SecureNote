@@ -9,6 +9,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 	"unicode"
@@ -36,6 +37,7 @@ const (
 	jwtTTL = 60 * time.Minute // thời hạn token, chốt lại sau khi họp
 )
 
+var usernameRe = regexp.MustCompile(`^[a-z0-9_.]+$`)
 var dummySalt = make([]byte, saltLen)
 
 // Hàm sinh chuỗi byte ngẫu nhiên với độ dài n, được sử dụng để tạo salt cho mật khẩu.
@@ -53,7 +55,7 @@ func newID() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return base64.StdEncoding.EncodeToString(b), nil
+	return base64.RawURLEncoding.EncodeToString(b), nil
 }
 
 // Hàm băm mật khẩu với salt, sử dụng thuật toán Argon2id. Hàm này nhận vào mật khẩu và salt tạo từ randomByte, và trả về chuỗi byte đã được băm.
@@ -67,14 +69,14 @@ func normalizeUsername(username string) string {
 }
 
 // validateUsername trả về chuỗi rỗng nếu hợp lệ, ngược lại là thông báo lỗi.
+// Username phải được chuẩn hóa (chữ thường, đã cắt khoảng trắng) trước khi gọi hàm này.
 func validateUsername(u string) string {
 	n := utf8.RuneCountInString(u)
 	if n < usernameMin || n > usernameMax {
 		return "Username must be 3-32 characters"
 	}
-	bad := func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }
-	if strings.IndexFunc(u, bad) >= 0 {
-		return "Username must not contain whitespace"
+	if !usernameRe.MatchString(u) {
+		return "Username may only contain a-z, 0-9, _ and ."
 	}
 	return ""
 }

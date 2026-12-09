@@ -115,12 +115,17 @@ func TestRegister(t *testing.T) {
 		{"password 8 ky tu toan ky hieu", "sym1", "!!!!!!!!", 201},
 		{"password 64 ky tu (bien tren)", "max64", strings.Repeat("x", 64), 201},
 		{"password 8 ky tu nhieu byte (dem theo ky tu)", "utf8ok", strings.Repeat("\u00e9", 8), 201},
+		{"username co dau cham va gach duoi", "a.b_c", "matkhau12345", 201},
 
 		// username sai
 		{"username 2 ky tu", "ab", "matkhau12345", 400},
 		{"username 33 ky tu", strings.Repeat("a", 33), "matkhau12345", 400},
 		{"username co khoang trang", "a b c", "matkhau12345", 400},
 		{"username rong", "", "matkhau12345", 400},
+		{"username co dau gach cheo", "a/b", "matkhau12345", 400},
+		{"username co emoji", "emoji😀", "matkhau12345", 400},
+		{"username co chu co dau", "nguyễn", "matkhau12345", 400},
+		{"username co @", "a@b", "matkhau12345", 400},
 
 		// password sai
 		{"password 7 ky tu", "p7", "1234567", 400},
@@ -353,5 +358,20 @@ func TestPasswordIsHashedAndSalted(t *testing.T) {
 	}
 	if bytes.Equal(h.hash, i.hash) {
 		t.Error("cung mat khau nhung khac salt thi hash phai khac nhau")
+	}
+}
+
+// ---------------------------------------------------------------- ID
+
+// ID dùng trong URL (note_id, share_id sau này) không được chứa ký tự làm vỡ đường dẫn.
+func TestNewIDURLSafe(t *testing.T) {
+	for i := 0; i < 1000; i++ {
+		id, err := newID()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.ContainsAny(id, "+/=") {
+			t.Fatalf("id khong an toan cho URL: %q", id)
+		}
 	}
 }
