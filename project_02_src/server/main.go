@@ -39,6 +39,12 @@ func (s *Server) routes() *http.ServeMux {
 	mux.HandleFunc("POST /register", s.handleRegister)
 	mux.HandleFunc("POST /login", s.handleLogin)
 	mux.HandleFunc("GET /me", s.requireAuth(s.handleMe))
+
+	// Các route xử lý ghi chú và chia sẻ sẽ được thêm vào đây
+	mux.HandleFunc("POST /notes", s.requireAuth(s.handleUploadNote))
+	mux.HandleFunc("GET /notes", s.requireAuth(s.handleListNotes))
+	mux.HandleFunc("GET /notes/{id}", s.requireAuth(s.handleGetNote))
+	mux.HandleFunc("DELETE /notes/{id}", s.requireAuth(s.handleDeleteNote))
 	return mux
 }
 

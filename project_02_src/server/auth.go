@@ -9,16 +9,16 @@ import (
 	"errors"
 	"log"
 	"net/http"
-	"regexp"
 	"strings"
 	"time"
 	"unicode"
 	"unicode/utf8"
 
+	"regexp"
+	"securenote/api"
+
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/argon2"
-
-	"securenote/api"
 )
 
 const (
