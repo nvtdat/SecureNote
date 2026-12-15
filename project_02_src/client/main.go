@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"net/http"
@@ -18,14 +19,30 @@ import (
 // nếu không dữ liệu đã đọc sẵn vào bộ đệm sẽ bị mất ở lần đọc thứ hai.
 var stdin = bufio.NewReader(os.Stdin)
 
+// stdout là nơi các lệnh ghi kết quả (đổi được trong test).
+var stdout io.Writer = os.Stdout
+
+// readPassword là biến hàm để test có thể thay bằng bản giả.
+var readPassword = readPasswordTerminal
+
 func usage() {
 	fmt.Fprintln(os.Stderr, `SecureNote client
 
 Usage:
-  client register <username>   create an account (asks password twice)
-  client login <username>      log in and save the session
-  client logout                delete the local session
-  client status                show the local session
+  client register <username>        create an account (asks password twice)
+  client login <username>           log in and save the session
+  client logout                     delete the local session
+  client status                     show the local session
+
+  client upload <file>              encrypt a file and upload it
+  client list                       list your notes
+  client download [-o path] [-f] <note_id>
+                                    download and decrypt a note
+  client delete [-y] <note_id>      delete a note
+
+Notes:
+  - Flags go BEFORE the note id. If an id starts with '-', write: client delete -- <id>
+  - upload/download ask for your password to protect/unlock the note key.
 
 Environment:
   SN_SERVER   server address (default http://localhost:8080)`)
@@ -47,6 +64,14 @@ func main() {
 		err = cmdLogout()
 	case "status":
 		err = cmdStatus()
+	case "upload":
+		err = cmdUpload(os.Args[2:])
+	case "list":
+		err = cmdList(os.Args[2:])
+	case "download":
+		err = cmdDownload(os.Args[2:])
+	case "delete":
+		err = cmdDelete(os.Args[2:])
 	case "help", "-h", "--help":
 		usage()
 		return
@@ -56,15 +81,18 @@ func main() {
 		os.Exit(2)
 	}
 
+	if errors.Is(err, flag.ErrHelp) {
+		return
+	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "Error:", err)
 		os.Exit(1)
 	}
 }
 
-// readPassword đọc mật khẩu ẩn khi chạy trong terminal; nếu stdin là pipe thì đọc một dòng.
+// readPasswordTerminal đọc mật khẩu ẩn khi chạy trong terminal; nếu stdin là pipe thì đọc một dòng.
 // Không nhận mật khẩu qua tham số dòng lệnh vì nó lưu lại trong lịch sử shell.
-func readPassword(prompt string) (string, error) {
+func readPasswordTerminal(prompt string) (string, error) {
 	fd := int(os.Stdin.Fd())
 	if term.IsTerminal(fd) {
 		fmt.Fprint(os.Stderr, prompt)

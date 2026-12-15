@@ -17,7 +17,8 @@ import (
 
 const defaultServer = "http://localhost:8080"
 
-var httpClient = &http.Client{Timeout: 15 * time.Second}
+// Timeout rộng hơn một chút vì upload/download có thể lên tới ~14 MB.
+var httpClient = &http.Client{Timeout: 60 * time.Second}
 
 // serverURL lấy địa chỉ server từ biến môi trường SN_SERVER.
 func serverURL() string {
@@ -125,16 +126,25 @@ func Login(username, password string) (*Session, error) {
 	}, nil
 }
 
-// doAuthed là hàm dùng chung cho các lệnh cần đăng nhập (upload, list, share...):
-// đọc token, gắn header Bearer, và nếu token hết hạn/bị từ chối (401) thì xóa session.
-func doAuthed(method, path string, in, out any) error {
+// activeSession đọc session và kiểm tra còn hạn; hết hạn thì xóa file session.
+func activeSession() (*Session, error) {
 	s, err := LoadSession()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if time.Now().After(s.ExpiresAt) {
 		_ = ClearSession()
-		return ErrSessionExpired
+		return nil, ErrSessionExpired
+	}
+	return s, nil
+}
+
+// doAuthed là hàm dùng chung cho các lệnh cần đăng nhập (upload, list, share...):
+// đọc token, gắn header Bearer, và nếu token hết hạn/bị từ chối (401) thì xóa session.
+func doAuthed(method, path string, in, out any) error {
+	s, err := activeSession()
+	if err != nil {
+		return err
 	}
 	err = doJSON(method, path, s.Token, in, out)
 	var ae *APIError
