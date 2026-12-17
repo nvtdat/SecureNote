@@ -53,3 +53,59 @@ type NoteResponse struct {
 	WrappedKey string `json:"wrapped_key"`
 	WrapNonce  string `json:"wrap_nonce"`
 }
+
+// Định nghĩa phần Chia sẻ và công khai notes
+type PubKeyRequest struct {
+	PublicKey string `json:"public_key"`
+}
+
+type PubKeyResponse struct {
+	Username  string `json:"username"`
+	PublicKey string `json:"public_key"`
+}
+
+type ShareInfo struct {
+	ShareID     string  `json:"share_id"`
+	ExpiresAt   string  `json:"expires_at"`
+	MaxAccess   *int    `json:"max_access"`
+	AccessCount int     `json:"access_count"`
+	Revoked     bool    `json:"revoked"`
+	Recipient   *string `json:"recipient"`
+}
+
+type ShareListResponse struct {
+	Shares []ShareInfo `json:"shares"`
+}
+
+type SharedWithMeItem struct {
+	ShareID   string `json:"share_id"`
+	Filename  string `json:"filename"`
+	From      string `json:"from"`
+	ExpiresAt string `json:"expires_at"`
+}
+
+type SharedWithMeResponse struct {
+	Shares []SharedWithMeItem `json:"shares"`
+}
+
+type ShareCreateRequest struct {
+	ExpiresAt           string `json:"expires_at"`
+	MaxAccess           *int   `json:"max_access"`
+	RequireAuth         bool   `json:"require_auth"`
+	Recipient           string `json:"recipient"`
+	RecipientWrappedKey string `json:"recipient_wrapped_key"`
+	EphemeralPublicKey  string `json:"ephemeral_public_key"`
+}
+
+type ShareCreateResponse struct {
+	ShareID   string `json:"share_id"`
+	ExpiresAt string `json:"expires_at"`
+}
+
+type ShareAccessResponse struct {
+	Filename            string `json:"filename"`
+	Ciphertext          string `json:"ciphertext"`
+	Nonce               string `json:"nonce"`
+	EphemeralPublicKey  string `json:"ephemeral_public_key,omitempty"`
+	RecipientWrappedKey string `json:"recipient_wrapped_key,omitempty"`
+}

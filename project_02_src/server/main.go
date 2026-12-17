@@ -45,6 +45,15 @@ func (s *Server) routes() *http.ServeMux {
 	mux.HandleFunc("GET /notes", s.requireAuth(s.handleListNotes))
 	mux.HandleFunc("GET /notes/{id}", s.requireAuth(s.handleGetNote))
 	mux.HandleFunc("DELETE /notes/{id}", s.requireAuth(s.handleDeleteNote))
+
+	//Hàm xử lý chia sẻ ghi chú
+	mux.HandleFunc("POST /notes/{id}/shares", s.requireAuth(s.handleCreateShare))
+	mux.HandleFunc("GET /s/{share_id}", s.handleGetShare)
+	mux.HandleFunc("DELETE /shares/{share_id}", s.requireAuth(s.handleDeleteShare))
+	mux.HandleFunc("PUT /me/pubkey", s.requireAuth(s.handlePutPubKey))
+	mux.HandleFunc("GET /users/{username}/pubkey", s.requireAuth(s.handleGetPubKey))
+	mux.HandleFunc("GET /shared-with-me", s.requireAuth(s.handleSharedWithMe))
+	mux.HandleFunc("GET /notes/{id}/shares", s.requireAuth(s.handleListShares))
 	return mux
 }
 
