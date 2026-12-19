@@ -46,6 +46,13 @@ Usage:
                                     download and decrypt a note from a link
   client unshare <share_id | link>  revoke a link
 
+  client keygen                     create your E2EE key and register its public part
+  client share -to <user> [-t 24h] [-n max] <note_id>
+                                    share privately, end-to-end encrypted, with one user
+  client inbox                      list notes shared privately with you
+  client open [-o path] [-f] <share_id>
+                                    open a note shared privately with you
+
 Notes:
   - Flags go BEFORE the note id. If an id starts with '-', write: client delete -- <id>
   - upload/download/share ask for your password to protect/unlock the note key.
@@ -85,6 +92,10 @@ func main() {
 		err = cmdOpen(os.Args[2:])
 	case "unshare":
 		err = cmdUnshare(os.Args[2:])
+	case "keygen":
+		err = cmdKeygen(os.Args[2:])
+	case "inbox":
+		err = cmdInbox(os.Args[2:])
 	case "help", "-h", "--help":
 		usage()
 		return

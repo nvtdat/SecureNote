@@ -24,6 +24,11 @@ type shareRequest struct {
 	ExpiresAt   string `json:"expires_at"`
 	MaxAccess   int    `json:"max_access,omitempty"`
 	RequireAuth bool   `json:"require_auth,omitempty"`
+
+	// Chỉ dùng cho share E2EE gửi riêng cho một người.
+	Recipient           string `json:"recipient,omitempty"`
+	RecipientWrappedKey string `json:"recipient_wrapped_key,omitempty"`
+	EphemeralPublicKey  string `json:"ephemeral_public_key,omitempty"`
 }
 
 type shareResponse struct {
@@ -96,13 +101,25 @@ func cmdShare(args []string) error {
 	maxAccess := fs.Int("n", 0, "maximum number of accesses (0 = unlimited)")
 	auth := fs.Bool("auth", false, "require the viewer to be logged in")
 	base := fs.String("base", "", "server address to put in the link (default: SN_SERVER)")
+	to := fs.String("to", "", "share privately (end-to-end encrypted) with this user instead of making a public link")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 	if fs.NArg() != 1 {
-		return errors.New("usage: client share [-t duration] [-n max_access] [-auth] [-base url] <note_id>")
+		return errors.New("usage: client share [-to user] [-t duration] [-n max_access] [-auth] [-base url] <note_id>")
 	}
 	id := fs.Arg(0)
+
+	recipient := ""
+	if *to != "" {
+		if *base != "" || *auth {
+			return errors.New("-base and -auth only apply to public links, not to -to")
+		}
+		recipient = normalizeUsername(*to)
+		if msg := validateUsername(recipient); msg != "" {
+			return errors.New("invalid -to: " + msg)
+		}
+	}
 
 	d, err := parseShareDuration(*dur)
 	if err != nil {
@@ -122,6 +139,9 @@ func cmdShare(args []string) error {
 	if err != nil {
 		return err
 	}
+	if recipient == sess.Username {
+		return errors.New("you cannot share a note with yourself: use `client download` instead")
+	}
 	var note api.NoteResponse
 	if err := doAuthed("GET", "/notes/"+url.PathEscape(id), nil, &note); err != nil {
 		return notFoundAs(err)
@@ -131,6 +151,14 @@ func cmdShare(args []string) error {
 	salt, e3 := base64.StdEncoding.DecodeString(sess.KDFSalt)
 	if e1 != nil || e2 != nil || e3 != nil {
 		return errors.New("server returned malformed note data")
+	}
+
+	// Lấy public key người nhận TRƯỚC khi hỏi mật khẩu: nếu họ chưa có khóa thì báo ngay.
+	var recipientPub []byte
+	if recipient != "" {
+		if recipientPub, err = fetchRecipientKey(recipient); err != nil {
+			return err
+		}
 	}
 
 	// Cần khóa ghi chú dạng rõ để đặt vào link, nên phải mở khóa bọc bằng mật khẩu.
@@ -148,6 +176,12 @@ func cmdShare(args []string) error {
 		return errors.New("cannot unlock the note key: wrong password, or the data was tampered with")
 	}
 	defer crypto.Wipe(fileKey)
+
+	// Share gửi riêng: bọc khóa ghi chú cho người nhận bằng X25519 + HKDF, không tạo link.
+	if recipient != "" {
+		return createE2EEShare(id, note.Filename, fileKey, recipientPub, recipient,
+			expiryFor(d, time.Now()), *maxAccess)
+	}
 
 	// Chỉ tạo share SAU khi mật khẩu đúng, tránh để lại share vô dụng.
 	exp := expiryFor(d, time.Now())
@@ -196,7 +230,7 @@ func parseShareLink(link string) (origin, shareID string, key []byte, err error)
 	}
 	frag := strings.TrimRight(u.Fragment, "=")
 	if frag == "" {
-		return "", "", nil, errors.New("the link has no key after '#': copy the whole link (put it in quotes)")
+		return "", "", nil, errors.New("the link has no key after '#': copy the whole link (put it in quotes). For a note shared privately with you, use: client open <share_id>")
 	}
 	key, derr := base64.RawURLEncoding.DecodeString(frag)
 	if derr != nil || len(key) != crypto.KeySize {
@@ -235,7 +269,12 @@ func cmdOpen(args []string) error {
 		return err
 	}
 	if fs.NArg() != 1 {
-		return errors.New("usage: client open [-o path] [-f] \"<link>\"")
+		return errors.New("usage: client open [-o path] [-f] \"<link>\" | <share_id>")
+	}
+
+	// Không có '/' nghĩa là share_id của một share E2EE gửi riêng cho mình (xem `client inbox`).
+	if arg := strings.TrimSpace(fs.Arg(0)); !strings.Contains(arg, "/") {
+		return openE2EE(arg, *out, *force)
 	}
 
 	origin, shareID, key, err := parseShareLink(fs.Arg(0))
