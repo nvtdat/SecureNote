@@ -25,6 +25,7 @@ import (
 // /login (có kiểm tra mật khẩu) và 4 endpoint /notes.
 type fakeBackend struct {
 	mu         sync.Mutex
+	mux        *http.ServeMux // test khác có thể gắn thêm route
 	password   string
 	kdfSalt    string
 	notes      map[string]*api.NoteResponse
@@ -42,6 +43,7 @@ func newFakeBackend(t *testing.T, password string) *fakeBackend {
 	}
 
 	mux := http.NewServeMux()
+	fb.mux = mux
 	authed := func(h http.HandlerFunc) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			if r.Header.Get("Authorization") != "Bearer tok" {

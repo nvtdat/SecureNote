@@ -40,9 +40,16 @@ Usage:
                                     download and decrypt a note
   client delete [-y] <note_id>      delete a note
 
+  client share [-t 24h] [-n max] [-auth] [-base url] <note_id>
+                                    create a temporary public link
+  client open [-o path] [-f] "<link>"
+                                    download and decrypt a note from a link
+  client unshare <share_id | link>  revoke a link
+
 Notes:
   - Flags go BEFORE the note id. If an id starts with '-', write: client delete -- <id>
-  - upload/download ask for your password to protect/unlock the note key.
+  - upload/download/share ask for your password to protect/unlock the note key.
+  - Put share links in quotes: they contain '#'.
 
 Environment:
   SN_SERVER   server address (default http://localhost:8080)`)
@@ -72,6 +79,12 @@ func main() {
 		err = cmdDownload(os.Args[2:])
 	case "delete":
 		err = cmdDelete(os.Args[2:])
+	case "share":
+		err = cmdShare(os.Args[2:])
+	case "open":
+		err = cmdOpen(os.Args[2:])
+	case "unshare":
+		err = cmdUnshare(os.Args[2:])
 	case "help", "-h", "--help":
 		usage()
 		return

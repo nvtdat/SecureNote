@@ -39,8 +39,14 @@ func (e *APIError) Error() string {
 	return fmt.Sprintf("server returned %d: %s", e.Status, e.Message)
 }
 
-// doJSON gửi một request JSON. token rỗng nghĩa là không gắn header Authorization.
+// doJSON gửi request tới server đã cấu hình (SN_SERVER).
 func doJSON(method, path, token string, in, out any) error {
+	return doJSONTo(serverURL(), method, path, token, in, out)
+}
+
+// doJSONTo gửi một request JSON tới base cho trước (dùng khi mở link trỏ tới server khác).
+// token rỗng nghĩa là không gắn header Authorization.
+func doJSONTo(base, method, path, token string, in, out any) error {
 	var body io.Reader
 	if in != nil {
 		b, err := json.Marshal(in)
@@ -49,7 +55,7 @@ func doJSON(method, path, token string, in, out any) error {
 		}
 		body = bytes.NewReader(b)
 	}
-	req, err := http.NewRequest(method, serverURL()+path, body)
+	req, err := http.NewRequest(method, base+path, body)
 	if err != nil {
 		return err
 	}
@@ -62,7 +68,7 @@ func doJSON(method, path, token string, in, out any) error {
 
 	resp, err := httpClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("cannot reach server %s: %w", serverURL(), err)
+		return fmt.Errorf("cannot reach server %s: %w", base, err)
 	}
 	defer resp.Body.Close()
 
